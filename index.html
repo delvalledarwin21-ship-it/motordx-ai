@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MotorDx AI — Diagnóstico Inteligente de Motores Eléctricos</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    :root {
+      --bg:        #0d1117;
+      --surface:   #161b22;
+      --border:    #21262d;
+      --accent:    #f78166;
+      --accent2:   #79c0ff;
+      --green:     #56d364;
+      --yellow:    #e3b341;
+      --text:      #e6edf3;
+      --muted:     #8b949e;
+      --radius:    10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: grid; place-items: center;
+      font-size: 18px;
+    }
+    .logo-text { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+    .logo-sub  { font-size: 12px; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-left: auto; }
+    .badge {
+      background: #1f2937;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--accent2);
+    }
+
+    /* ── LAYOUT ── */
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 40px 24px;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+    .hero h1 {
+      font-size: clamp(28px, 5vw, 46px);
+      font-weight: 700;
+      letter-spacing: -1.5px;
+      line-height: 1.1;
+      margin-bottom: 14px;
+    }
+    .hero h1 span { color: var(--accent); }
+    .hero p {
+      color: var(--muted);
+      max-width: 520px;
+      margin: 0 auto;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    /* ── FORM CARD ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+
+    label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    input, select, textarea {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 14px;
+      padding: 9px 12px;
+      transition: border-color .2s;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent2);
+    }
+    select option { background: var(--surface); }
+    textarea { resize: vertical; min-height: 90px; }
+
+    /* ── SYMPTOM CHIPS ── */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 5px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all .15s;
+      user-select: none;
+    }
+    .chip:hover  { border-color: var(--accent2); color: var(--accent2); }
+    .chip.active { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 600; }
+
+    /* ── BUTTON ── */
+    .btn-diagnose {
+      width: 100%;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 14px;
+      cursor: pointer;
+      letter-spacing: -0.3px;
+      transition: opacity .2s, transform .1s;
+      margin-top: 8px;
+    }
+    .btn-diagnose:hover   { opacity: .88; }
+    .btn-diagnose:active  { transform: scale(.99); }
+    .btn-diagnose:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* ── API KEY ── */
+    .api-note {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 10px;
+    }
+    .api-note a { color: var(--accent2); }
+
+    /* ── RESULTADO ── */
+    #resultado { display: none; }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .severity-dot {
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .sev-alta   { background: #f85149; }
+    .sev-media  { background: var(--yellow); }
+    .sev-baja   { background: var(--green); }
+
+    .result-section { margin-bottom: 20px; }
+    .result-section h3 {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .diagnosis-text {
+      font-size: 14px;
+      line-height: 1.75;
+      color: var(--text);
+      white-space: pre-wrap;
+    }
+    .diagnosis-text strong { color: var(--accent2); }
+
+    /* Code-style data */
+    .data-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .data-row:last-child { border: none; }
+    .data-label { color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+    .data-val   { font-weight: 500; }
+
+    /* Spinner */
+    .spinner {
+      display: inline-block;
+      width: 18px; height: 18px;
+      border: 2px solid rgba(0,0,0,.3);
+      border-top-color: #000;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 32px 24px;
+      font-size: 12px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      margin-top: 48px;
+    }
+    footer a { color: var(--accent2); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-icon">⚡</div>
+  <span class="logo-text">MotorDx AI</span>
+  <span class="badge">v1.0.0</span>
+  <span class="logo-sub">Powered by Gemini</span>
+</header>
+
+<div class="container">
+
+  <div class="hero">
+    <h1>Diagnóstico inteligente de<br><span>motores eléctricos</span></h1>
+    <p>Ingresa los parámetros de tu motor y selecciona los síntomas observados. La IA analiza la falla probable y propone soluciones de ingeniería.</p>
+  </div>
+
+  <!-- API KEY -->
+  <div class="card">
+    <div class="card-title">🔑 Configuración API</div>
+    <div class="form-group">
+      <label>Google Gemini API Key</label>
+      <input type="password" id="apiKey" placeholder="AIzaSy..." />
+    </div>
+    <p class="api-note" style="margin-top:8px;">
+      Obtén tu clave gratis en <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com</a>. No se almacena en ningún servidor.
+    </p>
+  </div>
+
+  <!-- DATOS DEL MOTOR -->
+  <div class="card">
+    <div class="card-title">⚙️ Parámetros del Motor</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Tipo de Motor</label>
+        <select id="tipoMotor">
+          <option value="Motor de inducción trifásico">Motor de inducción trifásico</option>
+          <option value="Motor de inducción monofásico">Motor de inducción monofásico</option>
+          <option value="Motor síncrono">Motor síncrono</option>
+          <option value="Motor DC de excitación separada">Motor DC excitación separada</option>
+          <option value="Motor DC serie">Motor DC serie</option>
+          <option value="Motor paso a paso">Motor paso a paso</option>
+          <option value="Servomotor AC">Servomotor AC</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Potencia Nominal (kW)</label>
+        <input type="number" id="potencia" placeholder="ej. 7.5" min="0" step="0.1" />
+      </div>
+      <div class="form-group">
+        <label>Voltaje de Operación (V)</label>
+        <input type="number" id="voltaje" placeholder="ej. 440" />
+      </div>
+      <div class="form-group">
+        <label>Corriente Nominal (A)</label>
+        <input type="number" id="corriente" placeholder="ej. 14.5" step="0.1" />
+      </div>
+      <div class="form-group">
+        <label>RPM Nominales</label>
+        <input type="number" id="rpm" placeholder="ej. 1750" />
+      </div>
+      <div class="form-group">
+        <label>Temperatura Ambiente (°C)</label>
+        <input type="number" id="temp" placeholder="ej. 35" />
+      </div>
+      <div class="form-group">
+        <label>Horas de Operación</label>
+        <input type="number" id="horas" placeholder="ej. 2000" />
+      </div>
+      <div class="form-group">
+        <label>Tipo de Carga</label>
+        <select id="carga">
+          <option value="Carga constante (ventilador/bomba)">Ventilador / Bomba</option>
+          <option value="Carga variable (compresor)">Compresor</option>
+          <option value="Carga de impacto (trituradora)">Carga de impacto</option>
+          <option value="Arranque frecuente">Arranque frecuente</option>
+          <option value="Banda transportadora">Banda transportadora</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- SÍNTOMAS -->
+  <div class="card">
+    <div class="card-title">🔎 Síntomas Observados</div>
+    <div class="form-group">
+      <label>Selecciona todos los que apliquen</label>
+      <div class="chips" id="chipsContainer">
+        <span class="chip" data-val="Vibración excesiva">Vibración excesiva</span>
+        <span class="chip" data-val="Sobrecalentamiento">Sobrecalentamiento</span>
+        <span class="chip" data-val="Ruido inusual (zumbido)">Ruido — zumbido</span>
+        <span class="chip" data-val="Ruido inusual (golpeteo)">Ruido — golpeteo</span>
+        <span class="chip" data-val="No arranca">No arranca</span>
+        <span class="chip" data-val="Arranca pero se detiene">Arranca y se detiene</span>
+        <span class="chip" data-val="Baja velocidad de operación">Baja velocidad</span>
+        <span class="chip" data-val="Alta corriente en vacío">Alta corriente en vacío</span>
+        <span class="chip" data-val="Baja corriente bajo carga">Baja corriente bajo carga</span>
+        <span class="chip" data-val="Chispas en escobillas">Chispas en escobillas</span>
+        <span class="chip" data-val="Olor a quemado">Olor a quemado</span>
+        <span class="chip" data-val="Disyuntor se dispara">Disyuntor se dispara</span>
+        <span class="chip" data-val="Pérdida de par motor">Pérdida de par</span>
+        <span class="chip" data-val="Desbalance de corriente entre fases">Desbalance de fases</span>
+        <span class="chip" data-val="Fuga a tierra detectada">Fuga a tierra</span>
+      </div>
+    </div>
+    <div class="form-group full" style="margin-top:16px;">
+      <label>Observaciones adicionales (opcional)</label>
+      <textarea id="observaciones" placeholder="Ej: El motor tiene 5 años en operación continua, ambiente húmedo, último mantenimiento hace 18 meses..."></textarea>
+    </div>
+  </div>
+
+  <button class="btn-diagnose" id="btnDiagnosticar" onclick="diagnosticar()">
+    ⚡ Ejecutar Diagnóstico con Gemini AI
+  </button>
+  <p class="api-note">El análisis tarda ~10 segundos. Requiere conexión a internet y API Key válida.</p>
+
+  <!-- RESULTADO -->
+  <div id="resultado">
+    <div class="card" style="margin-top:32px; border-color: var(--accent);">
+      <div class="result-header">
+        <div class="severity-dot" id="sevDot"></div>
+        <span style="font-weight:700; font-size:16px;" id="severidadLabel">Diagnóstico</span>
+        <span style="margin-left:auto; font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--muted);" id="timestamp"></span>
+      </div>
+
+      <div class="result-section">
+        <h3>📋 Resumen del Equipo</h3>
+        <div id="resumenEquipo"></div>
+      </div>
+
+      <div class="result-section">
+        <h3>🔬 Análisis y Diagnóstico</h3>
+        <div class="diagnosis-text" id="diagnosticoTexto"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <p>
+    MotorDx AI &nbsp;·&nbsp;
+    <a href="https://github.com/MotorDxAI/motordx-ai" target="_blank">GitHub</a> &nbsp;·&nbsp;
+    MIT License &nbsp;·&nbsp;
+    Desarrollado con Gemini API &nbsp;·&nbsp;
+    UJAT – IME
+  </p>
+</footer>
+
+<script>
+  // ── Chips toggle ──
+  document.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => chip.classList.toggle('active'));
+  });
+
+  function getSintomas() {
+    return [...document.querySelectorAll('.chip.active')].map(c => c.dataset.val);
+  }
+
+  async function diagnosticar() {
+    const apiKey = document.getElementById('apiKey').value.trim();
+    if (!apiKey) { alert('Por favor ingresa tu Gemini API Key.'); return; }
+
+    const sintomas = getSintomas();
+    if (sintomas.length === 0) { alert('Selecciona al menos un síntoma.'); return; }
+
+    const datos = {
+      tipo:         document.getElementById('tipoMotor').value,
+      potencia:     document.getElementById('potencia').value   || 'No especificado',
+      voltaje:      document.getElementById('voltaje').value    || 'No especificado',
+      corriente:    document.getElementById('corriente').value  || 'No especificado',
+      rpm:          document.getElementById('rpm').value        || 'No especificado',
+      temp:         document.getElementById('temp').value       || 'No especificado',
+      horas:        document.getElementById('horas').value      || 'No especificado',
+      carga:        document.getElementById('carga').value,
+      observaciones: document.getElementById('observaciones').value || 'Ninguna',
+    };
+
+    const btn = document.getElementById('btnDiagnosticar');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>Analizando con Gemini...';
+
+    const prompt = `Eres un ingeniero experto en mantenimiento y diagnóstico de motores eléctricos industriales. 
+Analiza el siguiente caso y proporciona un diagnóstico técnico profesional.
+
+## DATOS DEL MOTOR
+- Tipo: ${datos.tipo}
+- Potencia nominal: ${datos.potencia} kW
+- Voltaje de operación: ${datos.voltaje} V
+- Corriente nominal: ${datos.corriente} A
+- RPM nominales: ${datos.rpm}
+- Temperatura ambiente: ${datos.temp} °C
+- Horas de operación: ${datos.horas} h
+- Tipo de carga: ${datos.carga}
+
+## SÍNTOMAS OBSERVADOS
+${sintomas.map((s, i) => `${i+1}. ${s}`).join('\n')}
+
+## OBSERVACIONES ADICIONALES
+${datos.observaciones}
+
+## INSTRUCCIONES DE RESPUESTA
+Proporciona un diagnóstico estructurado con:
+
+1. **NIVEL DE SEVERIDAD**: (ALTA / MEDIA / BAJA) — define el riesgo operativo
+2. **FALLAS PROBABLES**: lista las 2-4 causas más probables en orden de probabilidad, con breve explicación técnica de cada una
+3. **ANÁLISIS ELÉCTRICO/MECÁNICO**: correlaciona los síntomas con parámetros eléctricos esperados (corriente, resistencia de aislamiento, temperatura de bobinados, etc.)
+4. **ACCIONES INMEDIATAS**: qué hacer ahora para evitar daño mayor
+5. **PLAN DE MANTENIMIENTO CORRECTIVO**: procedimiento paso a paso para resolver la falla principal
+6. **PREVENCIÓN**: recomendaciones para evitar recurrencia
+7. **INDICADORES DE ÉXITO**: cómo verificar que la reparación fue exitosa (valores a medir)
+
+Responde en español técnico claro. Usa **negritas** para términos clave.`;
+
+    try {
+      const resp = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.4, maxOutputTokens: 2048 }
+          })
+        }
+      );
+
+      if (!resp.ok) {
+        const err = await resp.json();
+        throw new Error(err?.error?.message || `HTTP ${resp.status}`);
+      }
+
+      const data = await resp.json();
+      const texto = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!texto) throw new Error('Respuesta vacía de la API.');
+
+      mostrarResultado(texto, datos, sintomas);
+
+    } catch (e) {
+      alert(`Error al conectar con Gemini:\n${e.message}`);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '⚡ Ejecutar Diagnóstico con Gemini AI';
+    }
+  }
+
+  function mostrarResultado(texto, datos, sintomas) {
+    // Detectar severidad
+    const sevLine = texto.match(/NIVEL DE SEVERIDAD[:\s*_]*([A-ZÁÉa-záé]+)/i);
+    const sevStr  = sevLine ? sevLine[1].toUpperCase() : 'MEDIA';
+
+    const dot   = document.getElementById('sevDot');
+    const label = document.getElementById('severidadLabel');
+    if (sevStr.includes('ALTA')) {
+      dot.className = 'severity-dot sev-alta';  label.textContent = '⚠ Severidad ALTA — Detener operación';
+    } else if (sevStr.includes('BAJA')) {
+      dot.className = 'severity-dot sev-baja';  label.textContent = '✓ Severidad BAJA — Monitorear';
+    } else {
+      dot.className = 'severity-dot sev-media'; label.textContent = '⚡ Severidad MEDIA — Atención pronto';
+    }
+
+    // Resumen
+    const rows = [
+      ['tipo',    'Tipo',      datos.tipo],
+      ['potencia','Potencia',  datos.potencia + ' kW'],
+      ['voltaje', 'Voltaje',   datos.voltaje + ' V'],
+      ['rpm',     'RPM',       datos.rpm],
+      ['horas',   'Horas op.', datos.horas + ' h'],
+      ['carga',   'Carga',     datos.carga],
+      ['síntomas','Síntomas',  sintomas.length + ' detectados'],
+    ];
+    document.getElementById('resumenEquipo').innerHTML =
+      rows.map(r => `<div class="data-row"><span class="data-label">${r[1]}</span><span class="data-val">${r[2]}</span></div>`).join('');
+
+    // Texto con markdown básico
+    const html = texto
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\n/g, '<br>');
+    document.getElementById('diagnosticoTexto').innerHTML = html;
+
+    // Timestamp
+    document.getElementById('timestamp').textContent =
+      new Date().toLocaleString('es-MX', { dateStyle:'short', timeStyle:'short' });
+
+    const res = document.getElementById('resultado');
+    res.style.display = 'block';
+    res.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+</script>
+</body>
+</html>
